@@ -2,12 +2,11 @@
 
 import csv
 from contextlib import ExitStack
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 FIRST_DAY = date(2023, 11, 1)
-LAST_DAY = date(2026, 10, 31)
 REPLACEMENT_DAY = date(2024, 1, 1)
 TARIFF_CHANGE_DAY = date(2025, 11, 1)
 OBJECT_COUNT = 1_000
@@ -38,16 +37,6 @@ COLUMNS = {
     ),
     "dim_users": ("id", "fio", "phone", "phone_prev", "created_at", "updated_at"),
     "fact_gauge_bindings": ("gauge_id", "realty_id", "created_at", "sign", "version"),
-    "fact_meter_readings": (
-        "realty_id",
-        "user_id",
-        "tariff_id",
-        "gauge_id",
-        "reading_date",
-        "day_kw",
-        "night_kw",
-        "created_at",
-    ),
     "fact_invoice": (
         "realty_id",
         "user_id",
@@ -153,33 +142,6 @@ def generate_dimensions(out: dict[str, csv.writer]) -> None:
     )
 
 
-def generate_readings(out: csv.writer) -> None:
-    day = FIRST_DAY
-    while day <= LAST_DAY:
-        reading_date = day.isoformat()
-        for object_id in range(1, OBJECT_COUNT + 1):
-            base = (
-                object_id,
-                object_id,
-                1,
-                gauge_for(object_id, day),
-                reading_date,
-                1000 + (object_id * 7 + day.toordinal()) % 900,
-                300 + (object_id * 3 + day.toordinal()) % 500,
-            )
-            out.writerow((*base, f"{reading_date} 09:00:00"))
-            if (object_id * 37 + day.toordinal()) % 100 < 3:
-                out.writerow(
-                    (
-                        *base[:5],
-                        base[5] + 1,
-                        base[6] + 2,
-                        f"{reading_date} 12:00:00",
-                    )
-                )
-        day += timedelta(days=1)
-
-
 def generate_invoices(out: csv.writer) -> None:
     month = FIRST_DAY
     for _ in range(36):
@@ -207,7 +169,6 @@ def main() -> None:
     with ExitStack() as stack:
         out = writers(stack)
         generate_dimensions(out)
-        generate_readings(out["fact_meter_readings"])
         generate_invoices(out["fact_invoice"])
     print(f"Generated CSV files in {DATA_DIR}")
 

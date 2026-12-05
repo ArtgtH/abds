@@ -13,7 +13,7 @@ def get_tariff(request: Request) -> dict:
     lookup_date = query_date(request.query_params.get("date"), "date")
     tariff = one(
         "SELECT id, name, price_day_kwph, price_night_kwph, valid_from, valid_to "
-        "FROM dim_tariffs FINAL WHERE valid_from <= {date:Date} "
+        "FROM dim_tariffs_dist FINAL WHERE valid_from <= {date:Date} "
         "AND {date:Date} < valid_to ORDER BY valid_from DESC LIMIT 1",
         {"date": lookup_date},
     )

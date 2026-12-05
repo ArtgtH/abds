@@ -4,7 +4,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from energosbyt.routes import gauges, invoices, readings, realty, tariffs, users
+from energosbyt.routes import (
+    invoices,
+    payments,
+    readings,
+    realty,
+    tariffs,
+    users,
+)
 from energosbyt.validation import validation_error
 
 app = FastAPI(title="ЭнергоСбыт")
@@ -35,7 +42,7 @@ for router in (
     realty.router,
     readings.router,
     invoices.router,
+    payments.router,
     tariffs.router,
-    gauges.router,
 ):
     app.include_router(router)

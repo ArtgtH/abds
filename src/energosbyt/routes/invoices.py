@@ -14,12 +14,12 @@ def list_invoices(realty_id: int, request: Request) -> dict:
     offset = nonnegative(request.query_params.get("offset"), "offset", 0)
     require_realty(realty_id)
     count = one(
-        "SELECT count() AS count FROM fact_invoice WHERE realty_id = {id:UInt64}",
+        "SELECT count() AS count FROM fact_invoice_dist WHERE realty_id = {id:UInt64}",
         {"id": realty_id},
     )["count"]
     invoices = rows(
         "SELECT tariff_id, gauge_id, day_kw, night_kw, price, deadline, created_at "
-        "FROM fact_invoice WHERE realty_id = {id:UInt64} "
+        "FROM fact_invoice_dist WHERE realty_id = {id:UInt64} "
         "ORDER BY created_at DESC LIMIT {limit:UInt64} OFFSET {offset:UInt64}",
         {"id": realty_id, "limit": limit, "offset": offset},
     )
