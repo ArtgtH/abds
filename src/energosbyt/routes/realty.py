@@ -8,7 +8,7 @@ router = APIRouter(prefix="/realty", tags=["realty"])
 
 def require_realty(realty_id: int) -> None:
     exists = one(
-        "SELECT id FROM dim_realty WHERE id = {id:UInt64} LIMIT 1",
+        "SELECT id FROM dim_realty_dist WHERE id = {id:UInt64} LIMIT 1",
         {"id": realty_id},
     )
     if exists is None:
@@ -19,7 +19,7 @@ def require_realty(realty_id: int) -> None:
 def get_realty(realty_id: int) -> dict:
     realty = one(
         "SELECT id, address, square, type, number, rooms, floor, porch "
-        "FROM dim_realty WHERE id = {id:UInt64} LIMIT 1",
+        "FROM dim_realty_dist WHERE id = {id:UInt64} LIMIT 1",
         {"id": realty_id},
     )
     if realty is None:
