@@ -1,0 +1,16 @@
+<clickhouse>
+  <max_server_memory_usage>600000000</max_server_memory_usage>
+  <mark_cache_size>67108864</mark_cache_size>
+  <background_schedule_pool_size>16</background_schedule_pool_size>
+  <background_message_broker_schedule_pool_size>4</background_message_broker_schedule_pool_size>
+  <background_distributed_schedule_pool_size>4</background_distributed_schedule_pool_size>
+  <background_buffer_flush_schedule_pool_size>4</background_buffer_flush_schedule_pool_size>
+  <background_pool_size>16</background_pool_size>
+  <background_move_pool_size>2</background_move_pool_size>
+  <kafka>
+    <queued_min_messages>1000</queued_min_messages>
+    <queued_max_messages_kbytes>4096</queued_max_messages_kbytes>
+    <fetch_message_max_bytes>1048576</fetch_message_max_bytes>
+    <session_timeout_ms>10000</session_timeout_ms>
+  </kafka>
+</clickhouse>

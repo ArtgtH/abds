@@ -1,35 +1,246 @@
+x-clickhouse: &clickhouse
+  image: clickhouse/clickhouse-server:26.7
+  mem_limit: 768m
+  environment:
+    CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+    CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+  depends_on:
+    energosbyt_keeper1:
+      condition: service_healthy
+    energosbyt_keeper2:
+      condition: service_healthy
+    energosbyt_keeper3:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "wget", "--spider", "--quiet", "http://localhost:8123/ping"]
+    interval: 3s
+    timeout: 3s
+    retries: 60
+  restart: unless-stopped
+
 services:
-  clickhouse:
-    image: clickhouse/clickhouse-server:26.7
+  energosbyt_keeper1:
+    image: clickhouse/clickhouse-keeper:26.7
+    hostname: energosbyt_keeper1
+    environment:
+      CLICKHOUSE_DATA_DIR: /var/lib/clickhouse-keeper
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9181; printf ruok >&3; read -r -t 2 -N 4 reply <&3; test \"$$reply\" = imok"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    volumes:
+      - ./configs/keeper/1.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - ./volume/energosbyt_keeper1:/var/lib/clickhouse-keeper
+    restart: unless-stopped
+
+  energosbyt_keeper2:
+    image: clickhouse/clickhouse-keeper:26.7
+    hostname: energosbyt_keeper2
+    environment:
+      CLICKHOUSE_DATA_DIR: /var/lib/clickhouse-keeper
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9181; printf ruok >&3; read -r -t 2 -N 4 reply <&3; test \"$$reply\" = imok"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    volumes:
+      - ./configs/keeper/2.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - ./volume/energosbyt_keeper2:/var/lib/clickhouse-keeper
+    restart: unless-stopped
+
+  energosbyt_keeper3:
+    image: clickhouse/clickhouse-keeper:26.7
+    hostname: energosbyt_keeper3
+    environment:
+      CLICKHOUSE_DATA_DIR: /var/lib/clickhouse-keeper
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9181; printf ruok >&3; read -r -t 2 -N 4 reply <&3; test \"$$reply\" = imok"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    volumes:
+      - ./configs/keeper/3.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - ./volume/energosbyt_keeper3:/var/lib/clickhouse-keeper
+    restart: unless-stopped
+
+  energosbyt_ch1:
+    <<: *clickhouse
+    hostname: energosbyt_ch1
     ports:
       - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
       - "${CLICKHOUSE_PORT:-9000}:9000"
-    environment:
-      CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE:-energosbyt}
-      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
-      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
     volumes:
-      - ./volume:/var/lib/clickhouse
+      - ./configs/clickhouse/remote-servers.xml:/etc/clickhouse-server/config.d/remote-servers.xml:ro
+      - ./configs/clickhouse/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./configs/clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
+      - ./configs/clickhouse/users.xml:/etc/clickhouse-server/users.d/resources.xml:ro
+      - ./configs/clickhouse/macros/1.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./volume/energosbyt_ch1:/var/lib/clickhouse
+
+  energosbyt_ch2:
+    <<: *clickhouse
+    hostname: energosbyt_ch2
+    volumes:
+      - ./configs/clickhouse/remote-servers.xml:/etc/clickhouse-server/config.d/remote-servers.xml:ro
+      - ./configs/clickhouse/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./configs/clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
+      - ./configs/clickhouse/users.xml:/etc/clickhouse-server/users.d/resources.xml:ro
+      - ./configs/clickhouse/macros/2.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./volume/energosbyt_ch2:/var/lib/clickhouse
+
+  energosbyt_ch3:
+    <<: *clickhouse
+    hostname: energosbyt_ch3
+    volumes:
+      - ./configs/clickhouse/remote-servers.xml:/etc/clickhouse-server/config.d/remote-servers.xml:ro
+      - ./configs/clickhouse/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./configs/clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
+      - ./configs/clickhouse/users.xml:/etc/clickhouse-server/users.d/resources.xml:ro
+      - ./configs/clickhouse/macros/3.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./volume/energosbyt_ch3:/var/lib/clickhouse
+
+  energosbyt_ch4:
+    <<: *clickhouse
+    hostname: energosbyt_ch4
+    volumes:
+      - ./configs/clickhouse/remote-servers.xml:/etc/clickhouse-server/config.d/remote-servers.xml:ro
+      - ./configs/clickhouse/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./configs/clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
+      - ./configs/clickhouse/users.xml:/etc/clickhouse-server/users.d/resources.xml:ro
+      - ./configs/clickhouse/macros/4.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./volume/energosbyt_ch4:/var/lib/clickhouse
+
+  energosbyt_ch5:
+    <<: *clickhouse
+    hostname: energosbyt_ch5
+    volumes:
+      - ./configs/clickhouse/remote-servers.xml:/etc/clickhouse-server/config.d/remote-servers.xml:ro
+      - ./configs/clickhouse/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./configs/clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
+      - ./configs/clickhouse/users.xml:/etc/clickhouse-server/users.d/resources.xml:ro
+      - ./configs/clickhouse/macros/5.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./volume/energosbyt_ch5:/var/lib/clickhouse
+
+  energosbyt_ch6:
+    <<: *clickhouse
+    hostname: energosbyt_ch6
+    volumes:
+      - ./configs/clickhouse/remote-servers.xml:/etc/clickhouse-server/config.d/remote-servers.xml:ro
+      - ./configs/clickhouse/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro
+      - ./configs/clickhouse/memory.xml:/etc/clickhouse-server/config.d/memory.xml:ro
+      - ./configs/clickhouse/users.xml:/etc/clickhouse-server/users.d/resources.xml:ro
+      - ./configs/clickhouse/macros/6.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./volume/energosbyt_ch6:/var/lib/clickhouse
+
+  energosbyt_kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    user: "0:0"
+    hostname: energosbyt_kafka
+    ports:
+      - "${KAFKA_PORT:-9092}:29092"
+    environment:
+      CLUSTER_ID: "4L6g3nShT-eMCtK--X86sw"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://energosbyt_kafka:9092,EXTERNAL://${KAFKA_HOST:-localhost}:${KAFKA_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@energosbyt_kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 1
+      KAFKA_HEAP_OPTS: "-Xmx384m -Xms128m"
+    volumes:
+      - ./volume/energosbyt_kafka:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD", "wget", "--spider", "--quiet", "http://localhost:8123/ping"]
-      interval: 2s
-      timeout: 3s
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 5s
+      timeout: 10s
       retries: 30
     restart: unless-stopped
 
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    env_file:
-      - .env.local
+  energosbyt_kafka_ui:
+    image: provectuslabs/kafka-ui:latest
     environment:
-      CLICKHOUSE_HOST: clickhouse
+      KAFKA_CLUSTERS_0_NAME: energosbyt
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: energosbyt_kafka:9092
+      JAVA_OPTS: "-Xmx192m"
+    ports:
+      - "${KAFKA_UI_PORT:-8080}:8080"
+    depends_on:
+      - energosbyt_kafka
+    restart: unless-stopped
+
+  energosbyt_kafka_exporter:
+    image: danielqsj/kafka-exporter:v1.7.0
+    command:
+      - --kafka.server=energosbyt_kafka:9092
+      - --web.listen-address=:9308
+    depends_on:
+      - energosbyt_kafka
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./volume/prometheus:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./volume/grafana:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - energosbyt_ch1
+    restart: unless-stopped
+
+  app:
+    build: .
+    env_file: .env.local
+    environment:
+      CLICKHOUSE_HOST: energosbyt_ch1
       CLICKHOUSE_HTTP_PORT: 8123
     ports:
-      - "${APP_PORT:-8080}:${APP_PORT:-8080}"
+      - "${APP_PORT:-18080}:${APP_PORT:-18080}"
     depends_on:
-      clickhouse:
+      energosbyt_ch1:
         condition: service_healthy
     restart: unless-stopped
+
+  streamer:
+    build: .
+    stop_grace_period: 45s
+    profiles: [streamer]
+    command: python scripts/streamer.py
+    env_file: .env.local
+    environment:
+      KAFKA_HOST: energosbyt_kafka
+      KAFKA_PORT: 9092
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      energosbyt_kafka:
+        condition: service_healthy
