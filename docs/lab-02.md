@@ -201,10 +201,7 @@ Grafana автоматически получает источники Prometheu
 
 ## Проверки кода
 
-`make test` запускает тесты маршрутизации, распределения дневного потребления,
-частичных платежей и чередования потоков в контейнере Python.
-Код проверяется командами `ruff check src scripts tests` и
-`ruff format --check src scripts tests`.
+Код проверяется командами `ruff check src scripts` и `ruff format --check src scripts`.
 
 Локальная проверка полного периода дала следующие результаты:
 
