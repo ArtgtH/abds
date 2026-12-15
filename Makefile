@@ -39,9 +39,5 @@ streamer-start:
 streamer-stop:
 	docker compose --env-file .env.local --profile streamer stop streamer
 
-test:
-	docker compose --env-file .env.local run --rm --build --no-deps \
-		-v "$(CURDIR)/tests:/app/tests:ro" app python -m unittest discover -s tests -v
-
 clean:
 	docker compose --env-file .env.local --profile streamer down -v
