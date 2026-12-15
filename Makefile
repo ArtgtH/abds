@@ -1,4 +1,4 @@
-.PHONY: run stop gen load schema kafka-schema setup teardown streamer-start streamer-stop test clean
+.PHONY: run stop gen load schema kafka-schema setup teardown streamer-start streamer-stop clean
 .NOTPARALLEL:
 .DEFAULT_GOAL := run
 
