@@ -1,0 +1,10 @@
+{
+  "energosbyt_ch": {
+    "conn_type": "generic",
+    "host": "${CLICKHOUSE_HOST}",
+    "port": 8123,
+    "login": "${CLICKHOUSE_USER}",
+    "password": "${CLICKHOUSE_PASSWORD}",
+    "schema": "${CLICKHOUSE_DATABASE}"
+  }
+}

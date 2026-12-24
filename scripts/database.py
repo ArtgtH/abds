@@ -3,6 +3,7 @@
 import argparse
 import base64
 import http.client
+import json
 import os
 import subprocess
 import time
@@ -19,11 +20,24 @@ DATA_TABLES = (
     "fact_gauge_bindings",
     "fact_invoice",
 )
-TABLES = (*DATA_TABLES, "fact_meter_readings", "fact_payments")
+TABLES = (
+    *DATA_TABLES,
+    "fact_meter_readings",
+    "fact_payments",
+    "mart_billing",
+    "bad_payments",
+)
 DATABASE = os.getenv("CLICKHOUSE_DATABASE", "energosbyt")
 COMPOSE = ("docker", "compose", "--env-file", ".env.local")
 USER = os.getenv("CLICKHOUSE_USER", "default")
 PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "")
+DEMO_PAYMENT = {
+    "realty_id": 999991,
+    "user_id": 1,
+    "price": 12345,
+    "invoice_deadline": "2023-12-10",
+    "created_at": "2023-12-15 12:34:56",
+}
 
 
 @dataclass(frozen=True)
@@ -168,10 +182,15 @@ def load() -> None:
             raise FileNotFoundError(f"Run 'make gen' first: {path} is missing")
     for table in DATA_TABLES:
         execute(f"TRUNCATE TABLE {DATABASE}.{table} ON CLUSTER energosbyt")
+    # Finish every replicated truncate before new CSV blocks are inserted.
+    for node in range(1, 7):
+        for table in DATA_TABLES:
+            clickhouse(node, f"SYSTEM SYNC REPLICA {DATABASE}.{table}")
     for table in DATA_TABLES:
         execute(
             f"INSERT INTO {DATABASE}.{table}_dist "
-            "SETTINGS insert_distributed_sync = 1 FORMAT CSVWithNames",
+            "SETTINGS insert_distributed_sync = 1, insert_deduplicate = 0 "
+            "FORMAT CSVWithNames",
             ROOT / "data" / f"{table}.csv",
         )
         print(f"Loaded {table}", flush=True)
@@ -299,12 +318,50 @@ def drop() -> None:
     clean_kafka()
 
 
+def demo_orphan() -> None:
+    shard = (DEMO_PAYMENT["realty_id"] - 1) % 3 + 1
+    subprocess.run(
+        (
+            *COMPOSE,
+            "exec",
+            "-T",
+            "energosbyt_kafka",
+            "kafka-console-producer",
+            "--bootstrap-server",
+            "localhost:9092",
+            "--topic",
+            f"payments_shard{shard}",
+        ),
+        cwd=ROOT,
+        input=json.dumps(DEMO_PAYMENT) + "\n",
+        text=True,
+        check=True,
+    )
+
+
+def demo_fix() -> None:
+    predicate = (
+        "realty_id = 999991 AND user_id = 1 AND price = 12345 "
+        "AND invoice_deadline = '2023-12-10' "
+        "AND created_at = '2023-12-15 12:34:56'"
+    )
+    for table in ("fact_payments", "bad_payments"):
+        for node in (1, 3, 5):
+            clickhouse(
+                node,
+                f"ALTER TABLE {DATABASE}.{table} DELETE WHERE {predicate} "
+                "SETTINGS mutations_sync = 2",
+            )
+
+
 def main() -> None:
     commands = {
         "create": create,
         "kafka-schema": kafka_schema,
         "load": load,
         "drop": drop,
+        "demo-orphan": demo_orphan,
+        "demo-fix": demo_fix,
     }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=commands)
