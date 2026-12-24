@@ -31,7 +31,3 @@ def rows(sql: str, parameters: dict[str, Any] | None = None) -> list[dict[str, A
 def one(sql: str, parameters: dict[str, Any] | None = None) -> dict[str, Any] | None:
     result = rows(sql, parameters)
     return result[0] if result else None
-
-
-def insert(table: str, columns: list[str], record: list[Any]) -> None:
-    client().insert(table, [record], column_names=columns)
